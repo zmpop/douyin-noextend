@@ -1,0 +1,40 @@
+#!/sbin/sh
+# Magisk 安装引导（兼容两条路径）
+#  1) Magisk App / `magisk --install-module`：Magisk 自身会解压并 source util_functions，
+#     本脚本通常不会被调用；若被调用，下面也能自包含完成安装。
+#  2) Recovery 手工刷入：由本脚本解压 ZIP 并执行 customize.sh。
+# 关键点：不依赖 Magisk 私有函数(set_perm*/ui_print)，全部自包含，避免 command not found。
+umask 022
+OUTFD=$2
+ZIPFILE=$3
+[ -n "$OUTFD" ] || OUTFD=1
+
+# 仅在外部未提供 ui_print 时定义。写 fd 失败（如 adb shell 的 socket stdout）时
+# 退化到纯 stdout，且绝不让「打印失败」影响安装器退出码。
+if ! type ui_print >/dev/null 2>&1; then
+  ui_print() { { echo -e "ui_print $1\nui_print" >> /proc/self/fd/$OUTFD; } 2>/dev/null || echo "$1"; }
+fi
+
+# 刻意不 source Magisk 的 util_functions.sh：不同版本依赖的变量不同，半加载会污染环境。
+# customize.sh 已自包含等价的 set_perm/set_perm_recursive，无需外部函数。
+TMPD=/dev/tmp/dnxe_install
+rm -rf "$TMPD"; mkdir -p "$TMPD" || { ui_print "无法创建临时目录"; exit 1; }
+unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$TMPD" >&2 || { ui_print "解压失败"; exit 1; }
+
+grep_prop() { grep -m1 "^$1=" "$TMPD/module.prop" 2>/dev/null | cut -d= -f2-; }
+ui_print "- 模块: $(grep_prop name) $(grep_prop version)"
+
+# 目标模块目录：优先用 Magisk 给的 MODPATH，否则用固定路径
+[ -n "$MODPATH" ] || MODPATH=/data/adb/modules/douyin_noextend
+mkdir -p "$MODPATH"
+cp -rf "$TMPD/." "$MODPATH/" 2>/dev/null
+
+if [ -f "$MODPATH/customize.sh" ]; then
+  ui_print "- 执行 customize.sh"
+  # 以子 shell 执行，避免其内部变量污染安装器；传入所需变量
+  ( OUTFD="$OUTFD" ZIPFILE="$ZIPFILE" MODPATH="$MODPATH" . "$MODPATH/customize.sh" )
+fi
+
+rm -rf "$TMPD"
+ui_print "- 完成"
+exit 0

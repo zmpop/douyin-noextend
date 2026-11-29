@@ -1,0 +1,16 @@
+# LSPosed「抖音大屏扩展拦截」层配置
+# 路径 /data/local/tmp/dnxe_lsp.conf（必须 app 可读；/data/adb 普通 App 读不到）
+# 修改后【强制停止抖音】再重开才生效（钩子在进程启动时读取）
+# 全部为 1=启用 / 0=关闭；文件不存在或读取失败时，模块默认全部启用（fail-open 到拦截）
+ENABLED=1
+
+# L1  DisplayManager#getDisplays() 只上报主屏，抖音枚举不到外接屏（最干净、零副作用）
+L1=1
+# L1B DisplayManagerGlobal#getDisplayIds() 兜底，覆盖绕过 DisplayManager 的路径
+L1B=1
+# L2  WindowManagerGlobal/Impl#addView() 拦 TYPE_PRESENTATION 窗口添加
+L2=1
+# L3  Presentation/Dialog#show() 最后兜底，阻止副屏 Presentation 真正显示
+L3=1
+# 是否输出 XposedBridge 日志（LSPosed 管理器 → 日志）
+LOG=1

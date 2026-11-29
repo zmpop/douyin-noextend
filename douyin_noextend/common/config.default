@@ -1,0 +1,59 @@
+# 抖音大屏扩展拦截 配置（改完不需要重启，下一轮轮询即生效）
+# 本文件会被 /system/bin/sh 以 . 方式 source，所有值都必须符合 POSIX sh 赋值语法：
+# 含空格的值必须加引号，否则会被解析成「临时环境变量赋值 + 执行一条命令」。
+# 1=启用守护  0=停用（守护仍在跑，但不做任何动作）
+ENABLED=1
+
+# 被监控的应用包名。换成其它 App 同样可用
+PKG=com.ss.android.ugc.aweme
+
+# 轮询间隔（毫秒）。dumpsys window windows 本身很轻，1200 是响应速度与耗电的折中
+POLL_MS=1200
+
+# 命中后的动作：close=点「关闭扩展」  notify=只记录不动作  force-stop=强停该 App
+MODE=close
+
+# 非主屏号下限：窗口的 mDisplayId >= 此值即视为「副屏/外接屏」
+# 实测本机外接 HDMI 屏 displayId=8；设为 1 即覆盖所有非 DEFAULT_DISPLAY(0)
+DISPLAY_MIN=1
+
+# ---- 关闭动作（内屏逻辑坐标，基于 2560x1600；换分辨率/换抖音版本须重新标定）----
+# 先轻点浮层区域唤出面板。0=不点（浮层常驻时推荐，避免误触直播画面）
+# 1=点（仅当你的机型上该浮层会自动隐藏时才开）
+REVEAL_FIRST=0
+REVEAL_X=1280
+REVEAL_Y=570
+# 「关闭扩展」按钮中心（由 pngcrop/pxrun 逐像素标定 + 原始触摸注入反解验证）
+CLOSE_X=1427
+CLOSE_Y=945
+
+# 每次命中最多点几次、每次点完等多久复查、两次之间隔多久（毫秒）
+MAX_ATTEMPTS=3
+VERIFY_MS=900
+RETRY_GAP_MS=700
+
+# 关闭成功后的冷却时间（秒），避免同一场直播里反复触发
+COOLDOWN_S=8
+
+# 点击全部失败后的「回退链」：逗号分隔，从左到右依次执行，每级执行后复查，
+# 扩展窗口消失即停止。可选动作：
+#   back      = 发送返回键（实测能断开扩展，但会退出当前直播间）
+#   forcestop = am force-stop 强停抖音（最彻底，副作用最大）
+#   reclose   = 换一次唤出坐标再点一遍「关闭扩展」
+#   notify    = 发系统通知提示人工处理（无副作用，只提示）
+#   none      = 仅写日志
+# 只想观察不想动作时改成 notify 或 none
+FALLBACK=back,forcestop
+
+# 每级回退动作后等待多久再复查（毫秒）
+FALLBACK_VERIFY_MS=1200
+
+# ---- 触摸注入 ----
+# 触摸屏设备名（getevent -pl 里的 name，含空格必须加引号）与节点
+TOUCH_NAME="ELAN Touchscreen"
+TOUCH_DEV=/dev/input/event10
+# 按下保持时长（毫秒）
+HOLD_MS=90
+
+# 日志上限（KB），超过后自动截断保留尾部 300 行
+LOG_MAX_KB=512

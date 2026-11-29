@@ -1,0 +1,6 @@
+id=douyin_noextend
+name=抖音大屏扩展拦截 (Douyin NoExtend)
+version=v1.0.0
+versionCode=100
+author=WorkBuddy
+description=双层拦截抖音大屏扩展：① LSPosed 层(源码 lsposed/，需单独编译)在 DisplayManager/WindowManager/Presentation 四处直接拦掉副屏窗口，让抖音进不去扩展态；② Magisk 守护层轮询窗口表，命中「aweme+PRESENTATION+副屏」后用原生触摸点「关闭扩展」并复查，失败按回退链(返回键/强停)逐级升级。点模块「操作」查看状态/开关/标定/立即关闭。配置 /data/adb/dnxe/config 与 /data/local/tmp/dnxe_lsp.conf，日志 /data/adb/dnxe/log。
