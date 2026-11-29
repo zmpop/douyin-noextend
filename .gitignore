@@ -1,0 +1,14 @@
+# 本地构建与调试产物
+*.log
+*.png
+*.jpg
+*.jks
+*.keystore
+__pycache__/
+*.pyc
+build/
+.gradle/
+.idea/
+.vscode/
+
+# dist/ 是正式交付包，不忽略

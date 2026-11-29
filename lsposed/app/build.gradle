@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.workbuddy.dnxe.lsposed'
+    compileSdk 33
+    defaultConfig {
+        applicationId "com.workbuddy.dnxe.lsposed"
+        minSdk 26
+        targetSdk 33
+        versionCode 100
+        versionName "1.0.0"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // unsigned is fine here: build.sh signs with apksigner afterwards
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    // Keep this file ASCII-only (JVM default charset in non-UTF-8 locales breaks Groovy parsing).
+    // Hidden APIs (DisplayManager#getDisplays, WindowManagerImpl#addView) are reached via Xposed reflection only.
+    lint { abortOnError false }
+}
+// HookEntry.java carries Chinese comments: force UTF-8 for javac regardless of locale.
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+dependencies {
+    compileOnly 'de.robv.android.xposed:api:82'
+}

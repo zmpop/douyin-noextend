@@ -1,0 +1,47 @@
+name: Publish v1.0.0 Release
+
+# 首次发布由 gh_rest_publish.py 完成；本 workflow 用于后续手动重发/覆盖资产。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify dist assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -lh dist
+          test -f dist/DouyinNoExtend-v1.0.0-signed.apk
+          test -f dist/douyin_noextend_v1.0.0_magisk.zip
+          test -f dist/douyin_noextend_lsposed_src_v1.0.0.zip
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="v1.0.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists -> re-upload assets"
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "DouyinNoExtend v1.0.0" \
+              --notes-file RELEASE_NOTES.md \
+              --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json tagName,url,assets

@@ -1,0 +1,15 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+// Groovy has no '#' line comments (only // and /* */) and this file is parsed with the JVM default
+// charset, so keep it ASCII-only. Xposed API 82 is published ONLY on https://api.xposed.info/
+// (not on Google Maven / Maven Central) - the build fails without this repository.
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://api.xposed.info/' }
+    }
+}
+rootProject.name = "DouyinNoExtend"
+include ':app'
